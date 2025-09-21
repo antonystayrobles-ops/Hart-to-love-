@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flores Amarillas - Reproductor Mágico</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #ffeb3b, #ffc107);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        /* Disco giratorio de fondo - CORREGIDO */
+        .vinyl-disc {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            width: 100vmax;
+            height: 100vmax;
+            background: 
+                radial-gradient(circle, rgba(255,235,59,0.2) 0%, rgba(245,127,23,0.3) 70%, transparent 71%),
+                repeating-radial-gradient(
+                    circle at center,
+                    transparent 0,
+                    rgba(255,235,59,0.1) 2px,
+                    transparent 4px,
+                    transparent 20px
+                );
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 1;
+            animation: rotateDisc 30s linear infinite;
+            opacity: 0.7;
+            pointer-events: none;
+        }
+        
+        .vinyl-disc::after {
+            content: "🌻";
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 15vmin;
+            color: #5d4037;
+            opacity: 0.4;
+            text-shadow: 0 0 10px rgba(255, 235, 59, 0.5);
+        }
+        
+        @keyframes rotateDisc {
+            0% {
+                transform: translate(-50%, -50%) rotate(0deg);
+            }
+            100% {
+                transform: translate(-50%, -50%) rotate(360deg);
+            }
+        }
+        
+        .container {
+            background-color: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            width: 90%;
+            max-width: 500px;
+            overflow: hidden;
+            text-align: center;
+            position: relative;
+            z-index: 10;
+        }
+        
+        .header {
+            background: linear-gradient(to right, #f57f17, #ffeb3b);
+            padding: 25px 20px;
+            color: #5d4037;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        h1 {
+            font-size: 28px;
+            margin-bottom: 5px;
+            text-shadow: 1px 1px 2px rgba(255, 235, 59, 0.7);
+            position: relative;
+        }
+        
+        .player-container {
+            padding: 25px;
+            position: relative;
+        }
+        
+        .album-art {
+            width: 200px;
+            height: 200px;
+            border-radius: 50%;
+            margin: 0 auto 20px;
+            background: radial-gradient(circle, #ffeb3b 40%, #f57f17 90%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #5d4037;
+            font-size: 60px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+            border: 5px solid #ffeb3b;
+            position: relative;
+            z-index: 5;
+        }
+        
+        .album-art::before {
+            content: "";
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50,15 A20,20 0 1,1 50,85 A20,20 0 1,1 50,15' fill='%235D4037'/%3E%3Ccircle cx='50' cy='50' r='15' fill='%23303F9F'/%3E%3C/svg%3E");
+            background-size: 50px 50px;
+            opacity: 0.2;
+        }
+        
+        .album-art img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: none;
+        }
+        
+        .song-info {
+            margin-bottom: 25px;
+        }
+        
+        .song-title {
+            font-size: 22px;
+            font-weight: 600;
+            color: #5d4037;
+            margin-bottom: 5px;
+        }
+        
+        .song-artist {
+            font-size: 16px;
+            color: #8d6e63;
+        }
+        
+        .progress-container {
+            background-color: #ffe0b2;
+            border-radius: 5px;
+            height: 6px;
+            margin-bottom: 20px;
+            cursor: pointer;
+        }
+        
+        .progress {
+            background: linear-gradient(to right, #f57f17, #ffeb3b);
+            border-radius: 5px;
+            height: 100%;
+            width: 0%;
+            transition: width 0.1s linear;
+        }
+        
+        .time-display {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            color: #8d6e63;
+            font-size: 14px;
+        }
+        
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 25px;
+            margin-bottom: 25px;
+        }
+        
+        .btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 18px;
+            color: #f57f17;
+            background-color: #fffde7;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s;
+        }
+        
+        .btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 5px 12px rgba(0, 0, 0, 0.15);
+        }
+        
+        .play-btn {
+            background: linear-gradient(to right, #f57f17, #ffeb3b);
+            color: white;
+            width: 60px;
+            height: 60px;
+            font-size: 22px;
+        }
+        
+        .effect-btn {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: white;
+            border: none;
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15);
+            cursor: pointer;
+            z-index: 10;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #f57f17;
+        }
+        
+        .btn-butterflies {
+            top: 50%;
+            right: 10px;
+            transform: translateY(-50%);
+        }
+        
+        .btn-stars {
+            top: 50%;
+            left: 10px;
+            transform: translateY(-50%);
+        }
+        
+        .btn-flowers-top {
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+        
+        .btn-flowers-bottom {
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+        
+        .volume-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 25px;
+        }
+        
+        .volume-slider {
+            width: 120px;
+            cursor: pointer;
+            -webkit-appearance: none;
+            height: 5px;
+            border-radius: 5px;
+            background: #ffe0b2;
+            outline: none;
+        }
+        
+        .volume-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            background: #f57f17;
+            cursor: pointer;
+        }
+        
+        .file-upload {
+            margin-bottom: 20px;
+        }
+        
+        .upload-btn {
+            background: linear-gradient(to right, #f57f17, #ffeb3b);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: 600;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+            transition: all 0.3s;
+        }
+        
+        .upload-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 14px rgba(0, 0, 0, 0.2);
+        }
+        
+        #file-input {
+            display: none;
+        }
+        
+        /* Elementos de efectos */
+        .butterfly {
+            position: absolute;
+            font-size: 20px;
+            z-index: 2;
+            animation: butterflyFly linear forwards;
+            pointer-events: none;
+        }
+        
+        .star {
+            position: absolute;
+            color: #ffeb3b;
+            font-size: 16px;
+            z-index: 2;
+            animation: starFall linear forwards;
+            pointer-events: none;
+        }
+        
+        .flower {
+            position: absolute;
+            font-size: 24px;
+            z-index: 2;
+            animation: flowerGrow linear forwards;
+            pointer-events: none;
+        }
+        
+        /* Animaciones */
+        @keyframes butterflyFly {
+            0% {
+                transform: translate(0, 0) rotate(0deg);
+                opacity: 1;
+            }
+            100% {
+                transform: translate(var(--butterfly-x), var(--butterfly-y)) rotate(var(--butterfly-rotate));
+                opacity: 0;
+            }
+        }
+        
+        @keyframes starFall {
+            0% {
+                transform: translate(0, 0) rotate(0deg);
+                opacity: 1;
+            }
+            100% {
+                transform: translate(var(--star-x), var(--star-y)) rotate(360deg);
+                opacity: 0;
+            }
+        }
+        
+        @keyframes flowerGrow {
+            0% {
+                transform: scale(0);
+                opacity: 0;
+            }
+            50% {
+                transform: scale(1.2);
+                opacity: 1;
+            }
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+        
+        .instructions {
+            background-color: #fffde7;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+            text-align: left;
+            font-size: 14px;
+            color: #5d4037;
+            border-left: 4px solid #ffeb3b;
+        }
+        
+        .instructions h3 {
+            margin-bottom: 10px;
+            color: #f57f17;
+        }
+        
+        .instructions ol {
+            padding-left: 20px;
+        }
+        
+        .instructions li {
+            margin-bottom: 8px;
+        }
+        
+        @media (max-width: 480px) {
+            .container {
+                width: 95%;
+            }
+            
+            .album-art {
+                width: 170px;
+                height: 170px;
+            }
+            
+            .controls {
+                gap: 15px;
+            }
+            
+            .effect-btn {
+                width: 35px;
+                height: 35px;
+                font-size: 14px;
+            }
+            
+            .vinyl-disc {
+                width: 150vmax;
+                height: 150vmax;
+            }
+        }
+    .album-flor {
+    width: 200px;
+    height: 200px;
+    background: url("https://upload.wikimedia.org/wikipedia/commons/thumb/4/40/Sunflower_from_Silesia2.jpg/640px-Sunflower_from_Silesia2.jpg");
+    background-size: cover;
+    background-position: center;
+    /* Recorte en forma de flor */
+    clip-path: polygon(
+      50% 0%, 61% 19%, 80% 20%, 69% 40%,
+      79% 60%, 60% 59%, 50% 80%, 40% 59%,
+      21% 60%, 31% 40%, 20% 20%, 39% 19%
+    );
+    margin: 20px auto;
+    animation: girar 8s linear infinite;
+}
+
+@keyframes girar {
+    from { transform: rotate(0deg); }
+    to   { transform: rotate(360deg); }
+}</style>
+</head>
+<body>
+    <!-- Disco giratorio de fondo - CORREGIDO -->
+    <div class="vinyl-disc" id="vinyl-disc"></div>
+    
+    <div class="container">
+        <div class="header">
+            <h1>Flores Amarillas</h1>
+        </div>
+        
+        <div class="player-container">
+            <!-- Botones de efectos -->
+            <button class="effect-btn btn-butterflies" id="btn-butterflies">
+                <i class="fas fa-butterfly"></i>
+            </button>
+            
+            <button class="effect-btn btn-stars" id="btn-stars">
+                <i class="fas fa-star"></i>
+            </button>
+            
+            <button class="effect-btn btn-flowers-top" id="btn-flowers-top">
+                <i class="fas fa-seedling"></i>
+            </button>
+            
+            <button class="effect-btn btn-flowers-bottom" id="btn-flowers-bottom">
+                <i class="fas fa-seedling"></i>
+            </button>
+            
+            <!-- Álbum -->
+            <div class="album-art">
+                <i class="fas fa-music"></i>
+                <img id="cover-image" src="" alt="FELIZ DIA">
+            </div><!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reproductor Flor</title>
+  <style>
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      background: #fceabb;
+      font-family: Arial, sans-serif;
+    }
+
+    .album-flor {
+      width: 200px;
+      height: 200px;
+      background: url("https://upload.wikimedia.org/wikipedia/commons/thumb/4/40/Sunflower_from_Silesia2.jpg/640px-Sunflower_from_Silesia2.jpg");
+      background-size: cover;
+      background-position: center;
+      /* Aquí se aplica el recorte en forma de flor */
+      clip-path: polygon(
+        50% 0%, 61% 19%, 80% 20%, 69% 40%,
+        79% 60%, 60% 59%, 50% 80%, 40% 59%,
+        21% 60%, 31% 40%, 20% 20%, 39% 19%
+      );
+      animation: girar 8s linear infinite;
+    }
+
+    @keyframes girar {
+      from { transform: rotate(0deg); }
+      to   { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body>
+  <div class="album-flor"></div>
+</body>
+</html>
+            
+            <!-- Información de la canción -->
+            <div class="song-info">
+                <div class="song-title" id="song-title">Selecciona una canción</div>
+                <div class="song-artist" id="song-artist">Tu música especial</div>
+            </div>
+            
+            <!-- Progress bar -->
+            <div class="progress-container" id="progress-container">
+                <div class="progress" id="progress"></div>
+            </div>
+            
+            <!-- Tiempo -->
+            <div class="time-display">
+                <span id="current-time">0:00</span>
+                <span id="duration">0:00</span>
+            </div>
+            
+            <!-- Controles -->
+            <div class="controls">
+                <button class="btn" id="prev-btn">
+                    <i class="fas fa-step-backward"></i>
+                </button>
+                <button class="btn play-btn" id="play-btn">
+                    <i class="fas fa-play" id="play-icon"></i>
+                </button>
+                <button class="btn" id="next-btn">
+                    <i class="fas fa-step-forward"></i>
+                </button>
+            </div>
+            
+            <!-- Volumen -->
+            <div class="volume-container">
+                <i class="fas fa-volume-down" style="color: #f57f17;"></i>
+                <input type="range" class="volume-slider" id="volume-slider" min="0" max="1" step="0.01" value="0.7">
+                <i class="fas fa-volume-up" style="color: #f57f17;"></i>
+            </div>
+            
+            <!-- Cargar canción -->
+            <div class="file-upload">
+                <input type="file" id="file-input" accept="audio/*">
+                <button class="upload-btn" id="upload-btn">
+                    <i class="fas fa-upload"></i> Cargar mi canción
+                </button>
+            </div>
+            
+            <!-- Instrucciones -->
+            <div class="instructions">
+                <h3>Instrucciones:</h3>
+                <ol>
+                    <li>Haz clic en "Cargar mi canción" para seleccionar un archivo MP3</li>
+                    <li>Usa los botones alrededor del reproductor para activar efectos especiales</li>
+                    <li>Derecha: Mariposas amarillas | Izquierda: Estrellitas</li>
+                    <li>Arriba/Abajo: Flores alrededor del círculo central</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Elementos del DOM
+            const playBtn = document.getElementById('play-btn');
+            const playIcon = document.getElementById('play-icon');
+            const prevBtn = document.getElementById('prev-btn');
+            const nextBtn = document.getElementById('next-btn');
+            const songTitle = document.getElementById('song-title');
+            const songArtist = document.getElementById('song-artist');
+            const currentTimeEl = document.getElementById('current-time');
+            const durationEl = document.getElementById('duration');
+            const progress = document.getElementById('progress');
+            const progressContainer = document.getElementById('progress-container');
+            const volumeSlider = document.getElementById('volume-slider');
+            const fileInput = document.getElementById('file-input');
+            const uploadBtn = document.getElementById('upload-btn');
+            const coverImage = document.getElementById('cover-image');
+            const vinylDisc = document.getElementById('vinyl-disc');
+            
+            // Botones de efectos
+            const btnButterflies = document.getElementById('btn-butterflies');
+            const btnStars = document.getElementById('btn-stars');
+            const btnFlowersTop = document.getElementById('btn-flowers-top');
+            const btnFlowersBottom = document.getElementById('btn-flowers-bottom');
+            
+            // Audio object
+            const audio = new Audio();
+            audio.type = 'audio/mpeg';
+            
+            // Variables
+            let isPlaying = false;
+            
+            // Controlar la animación del disco
+            function updateDiscAnimation() {
+                if (isPlaying) {
+                    vinylDisc.style.animationPlayState = 'running';
+                    vinylDisc.style.animationDuration = '20s'; // Velocidad normal
+                } else {
+                    vinylDisc.style.animationPlayState = 'paused';
+                }
+            }
+            
+            // Función para crear mariposas
+            function createButterflies() {
+                for (let i = 0; i < 15; i++) {
+                    setTimeout(() => {
+                        const butterfly = document.createElement('div');
+                        butterfly.classList.add('butterfly');
+                        butterfly.innerHTML = '🦋';
+                        butterfly.style.color = '#ffeb3b';
+                        butterfly.style.textShadow = '1px 1px 2px #5d4037';
+                        butterfly.style.fontSize = Math.random() * 15 + 15 + 'px';
+                        butterfly.style.left = '50%';
+                        butterfly.style.top = '50%';
+                        
+                        // Valores aleatorios para la animación
+                        const randomX = (Math.random() - 0.5) * 800;
+                        const randomY = (Math.random() - 0.5) * 800;
+                        const randomRotate = (Math.random() - 0.5) * 360;
+                        const randomTime = Math.random() * 3 + 2;
+                        
+                        butterfly.style.setProperty('--butterfly-x', randomX + 'px');
+                        butterfly.style.setProperty('--butterfly-y', randomY + 'px');
+                        butterfly.style.setProperty('--butterfly-rotate', randomRotate + 'deg');
+                        butterfly.style.animationDuration = randomTime + 's';
+                        
+                        document.body.appendChild(butterfly);
+                        
+                        // Eliminar después de la animación
+                        setTimeout(() => {
+                            butterfly.remove();
+                        }, randomTime * 1000);
+                    }, i * 200);
+                }
+            }
+            
+            // Función para crear estrellas
+            function createStars() {
+                for (let i = 0; i < 20; i++) {
+                    setTimeout(() => {
+                        const star = document.createElement('div');
+                        star.classList.add('star');
+                        star.innerHTML = '★';
+                        star.style.left = '50%';
+                        star.style.top = '50%';
+                        
+                        // Valores aleatorios para la animación
+                        const randomX = (Math.random() - 0.5) * 600;
+                        const randomY = Math.random() * 600;
+                        const randomTime = Math.random() * 2 + 2;
+                        
+                        star.style.setProperty('--star-x', randomX + 'px');
+                        star.style.setProperty('--star-y', randomY + 'px');
+                        star.style.animationDuration = randomTime + 's';
+                        
+                        document.body.appendChild(star);
+                        
+                        // Eliminar después de la animación
+                        setTimeout(() => {
+                            star.remove();
+                        }, randomTime * 1000);
+                    }, i * 100);
+                }
+            }
+            
+            // Función para crear flores
+            function createFlowers(position) {
+                for (let i = 0; i < 8; i++) {
+                    setTimeout(() => {
+                        const flower = document.createElement('div');
+                        flower.classList.add('flower');
+                        flower.innerHTML = '🌻';
+                        
+                        // Posicionamiento según la dirección
+                        const albumArt = document.querySelector('.album-art');
+                        const rect = albumArt.getBoundingClientRect();
+                        const centerX = rect.left + rect.width / 2;
+                        const centerY = rect.top + rect.height / 2;
+                        
+                        let flowerX, flowerY;
+                        
+                        if (position === 'top') {
+                            const angle = (i / 8) * Math.PI * 2;
+                            const radius = rect.width / 2 + 30;
+                            flowerX = centerX + Math.cos(angle) * radius - 15;
+                            flowerY = centerY + Math.sin(angle) * radius - 15;
+                        } else if (position === 'bottom') {
+                            const angle = (i / 8) * Math.PI * 2 + Math.PI;
+                            const radius = rect.width / 2 + 30;
+                            flowerX = centerX + Math.cos(angle) * radius - 15;
+                            flowerY = centerY + Math.sin(angle) * radius - 15;
+                        }
+                        
+                        flower.style.left = flowerX + 'px';
+                        flower.style.top = flowerY + 'px';
+                        flower.style.animationDuration = '1s';
+                        
+                        document.body.appendChild(flower);
+                        
+                        // Eliminar después de un tiempo
+                        setTimeout(() => {
+                            flower.remove();
+                        }, 3000);
+                    }, i * 150);
+                }
+            }
+            
+            // Play & Pause
+            function playSong() {
+                isPlaying = true;
+                playIcon.classList.remove('fa-play');
+                playIcon.classList.add('fa-pause');
+                audio.play();
+                updateDiscAnimation();
+            }
+            
+            function pauseSong() {
+                isPlaying = false;
+                playIcon.classList.remove('fa-pause');
+                playIcon.classList.add('fa-play');
+                audio.pause();
+                updateDiscAnimation();
+            }
+            
+            playBtn.addEventListener('click', () => {
+                if (audio.src) {
+                    isPlaying ? pauseSong() : playSong();
+                } else {
+                    fileInput.click();
+                }
+            });
+            
+            // Update progress bar
+            function updateProgress(e) {
+                if (isPlaying) {
+                    const { duration, currentTime } = e.srcElement;
+                    // Update progress bar width
+                    const progressPercent = (currentTime / duration) * 100;
+                    progress.style.width = `${progressPercent}%`;
+                    
+                    // Calculate display for duration
+                    const durationMinutes = Math.floor(duration / 60);
+                    let durationSeconds = Math.floor(duration % 60);
+                    if (durationSeconds < 10) {
+                        durationSeconds = `0${durationSeconds}`;
+                    }
+                    
+                    // Avoid NaN display
+                    if (duration) {
+                        durationEl.textContent = `${durationMinutes}:${durationSeconds}`;
+                    }
+                    
+                    // Calculate display for currentTime
+                    const currentMinutes = Math.floor(currentTime / 60);
+                    let currentSeconds = Math.floor(currentTime % 60);
+                    if (currentSeconds < 10) {
+                        currentSeconds = `0${currentSeconds}`;
+                    }
+                    currentTimeEl.textContent = `${currentMinutes}:${currentSeconds}`;
+                }
+            }
+            
+            // Set progress bar
+            function setProgress(e) {
+                const width = this.clientWidth;
+                const clickX = e.offsetX;
+                const duration = audio.duration;
+                audio.currentTime = (clickX / width) * duration;
+            }
+            
+            // Event listeners
+            audio.addEventListener('timeupdate', updateProgress);
+            progressContainer.addEventListener('click', setProgress);
+            
+            // Volume
+            volumeSlider.addEventListener('change', () => {
+                audio.volume = volumeSlider.value;
+            });
+            
+            // Upload song
+            uploadBtn.addEventListener('click', () => {
+                fileInput.click();
+            });
+            
+            fileInput.addEventListener('change', function() {
+                const file = this.files[0];
+                if (file) {
+                    const fileURL = URL.createObjectURL(file);
+                    audio.src = fileURL;
+                    
+                    // Extract filename without extension for display
+                    const fileName = file.name.replace(/\.[^/.]+$/, "");
+                    songTitle.textContent = fileName;
+                    songArtist.textContent = "Tu artista";
+                    
+                    // Attempt to extract metadata
+                    try {
+                        if (file.type.includes('audio')) {
+                            coverImage.style.display = 'block';
+                            document.querySelector('.album-art i').style.display = 'none';
+                        }
+                    } catch (error) {
+                        console.log("Error reading metadata:", error);
+                    }
+                    
+                    // Auto play after selection
+                    playSong();
+                }
+            });
+            
+            // Next and previous buttons
+            nextBtn.addEventListener('click', () => {
+                createButterflies();
+            });
+            
+            prevBtn.addEventListener('click', () => {
+                createStars();
+            });
+            
+            // Event listeners para botones de efectos
+            btnButterflies.addEventListener('click', createButterflies);
+            btnStars.addEventListener('click', createStars);
+            btnFlowersTop.addEventListener('click', () => createFlowers('top'));
+            btnFlowersBottom.addEventListener('click', () => createFlowers('bottom'));
+            
+            // Initialize volume
+            audio.volume = volumeSlider.value;
+            
+            // Pausar la animación del disco al inicio
+            vinylDisc.style.animationPlayState = 'paused';
+        });
+    </script>
+</body>
+</html>
